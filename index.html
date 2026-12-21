@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OPIc AL 3시간 벼락치기 TTS 트레이너</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --accent: #f59e0b;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --kw-bg: #fef3c7;
+    --kw-text: #92400e;
+    --done: #10b981;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+  }
+  header {
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    color: #fff;
+    padding: 20px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+  }
+  header h1 { margin: 0 0 6px; font-size: 1.35rem; }
+  header p { margin: 0; font-size: 0.9rem; opacity: 0.92; }
+  .controls-bar {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .control-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  select, button {
+    font-size: 0.88rem;
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    cursor: pointer;
+  }
+  button.primary {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+    font-weight: 600;
+  }
+  button.primary:hover { background: var(--primary-hover); }
+  button.danger {
+    background: #ef4444;
+    color: #fff;
+    border-color: #ef4444;
+  }
+  button.tab {
+    background: #f1f5f9;
+    border: 1px solid transparent;
+    font-weight: 600;
+  }
+  button.tab.active {
+    background: var(--primary);
+    color: #fff;
+  }
+  .container {
+    max-width: 960px;
+    margin: 20px auto;
+    padding: 0 16px 60px;
+  }
+  .timer-box {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .timer-display { font-size: 1.4rem; font-weight: 800; color: #1e40af; font-variant-numeric: tabular-nums; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    transition: border-color 0.2s;
+  }
+  .card.playing { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.14); }
+  .card.done { border-left: 5px solid var(--done); }
+  .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #dbeafe;
+    color: #1e40af;
+    margin-right: 6px;
+  }
+  .card-title { font-size: 1.1rem; font-weight: 700; margin: 2px 0; }
+  .use-for { font-size: 0.82rem; color: var(--muted); }
+  .flow-box {
+    background: #f8fafc;
+    border-left: 3px solid #94a3b8;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    margin: 10px 0;
+  }
+  .script-text {
+    font-size: 1.02rem;
+    margin: 12px 0;
+    color: #0f172a;
+  }
+  .kw {
+    background: var(--kw-bg);
+    color: var(--kw-text);
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .hide-script .script-text {
+    filter: blur(5px);
+    user-select: none;
+  }
+  .hide-script .script-text:hover { filter: none; }
+  .kw-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .kw-chip {
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 6px;
+  }
+  .card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    align-items: center;
+  }
+  .status-msg { font-size: 0.85rem; color: var(--primary); font-weight: 600; }
+  label.toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.86rem;
+    cursor: pointer;
+  }
+  .footer-note {
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 24px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>OPIc AL 3시간 벼락치기 TTS 트레이너</h1>
+  <p>스크립트북의 핵심 돌려막기 스토리 6개(S1~S6) + 롤플레이(RP1~RP4) + 어드밴스드(A1~A5)를 음성(TTS)으로 들으며 키워드와 흐름을 암기하세요.</p>
+</header>
+
+<div class="controls-bar">
+  <div class="control-group">
+    <button class="tab active" data-cat="all" onclick="filterCat('all', this)">전체</button>
+    <button class="tab" data-cat="story" onclick="filterCat('story', this)">마스터 스토리 (S1~S6)</button>
+    <button class="tab" data-cat="rp" onclick="filterCat('rp', this)">롤플레이 (RP1~RP4)</button>
+    <button class="tab" data-cat="adv" onclick="filterCat('adv', this)">어드밴스드 (A1~A5)</button>
+  </div>
+  <div class="control-group">
+    <label for="voiceSelect" style="font-size:0.84rem;color:var(--muted);">음성:</label>
+    <select id="voiceSelect"></select>
+    <label for="rateSelect" style="font-size:0.84rem;color:var(--muted);">속도:</label>
+    <select id="rateSelect">
+      <option value="0.8">0.8x (천천히)</option>
+      <option value="0.95" selected>0.95x (자연스럽게)</option>
+      <option value="1.05">1.05x (약간 빠르게)</option>
+      <option value="1.2">1.2x (복습용)</option>
+    </select>
+    <label class="toggle"><input type="checkbox" id="loopToggle" /> 반복</label>
+    <label class="toggle"><input type="checkbox" id="blurToggle" onchange="toggleBlur()" /> 블라인드(키워드 암기)</label>
+    <button class="primary" onclick="playAllVisible()">전체 연속 재생</button>
+    <button class="danger" onclick="stopSpeech()">정지</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="timer-box">
+    <div>
+      <strong>3시간 루틴 가이드:</strong>
+      1시간(S1~S6 키워드·흐름 반복 청취) → 1시간(블라인드 켜고 쉐도잉) → 1시간(RP/A 연계 질문 입으로 말하기)
+    </div>
+    <div class="control-group">
+      <span class="timer-display" id="timerDisplay">03:00:00</span>
+      <button class="primary" onclick="startTimer()">타이머 시작</button>
+      <button onclick="pauseTimer()">일시정지</button>
+      <button onclick="resetTimer()">초기화</button>
+    </div>
+  </div>
+  <div id="statusBar" class="status-msg" style="margin-bottom:10px;"></div>
+  <div id="cards"></div>
+  <p class="footer-note">브라우저 내장 Web Speech API(TTS)를 사용합니다. 크롬·엣지·사파리에서 오프라인으로도 동작합니다.</p>
+</div>
+
+<script>
+const ITEMS = [
+  {
+    id: "S1", cat: "story", badge: "마스터 S1",
+    title: "발목 부상",
+    useFor: "돌려쓰기: 조깅 다친 경험 / 공원 기억 경험 / 운동·건강 / 가장 기억에 남는 문제(A4)",
+    flow: "친구와 조깅(워밍업 X) → 발목 통증·붓기 → 병원 1달 휴식 → 혼자 슬로 조깅+스트레칭 → 교훈: 몸의 신호를 무시하지 말자",
+    keywords: ["a couple of years ago", "ankle", "skipped the warm-up", "swollen", "a whole month", "stress reliever"],
+    text: "This happened a couple of years ago, when I used to jog with a friend. He's pretty tall and I'm quite small, so our paces never matched. One morning I was a bit late, so we skipped the warm-up and just started running. Suddenly, I felt a sharp pain in my ankle. I told myself it was just an off day, so I went home early. But the next morning, my ankle was badly swollen, so I rushed to a nearby hospital. The doctor told me to stop jogging for a whole month, which was really tough because jogging was my stress reliever. After that, I started running alone at my own pace, and I have never skipped stretching since. Looking back, I learned that your body always sends you signals, and you shouldn't ignore them."
+  },
+  {
+    id: "S2", cat: "story", badge: "마스터 S2",
+    title: "부산 폭우",
+    useFor: "돌려쓰기: 해변 기억 경험 / 날씨 돌발 / 여행 문제 / 롤플레이 연계 질문(RP5)",
+    flow: "해운대 여행(서울 맑음, 우산 X) → 도착하자 폭우 → 젖어 편의점 수건 구입 → 감기 → 지금은 웃음거리 → 교훈: 일기예보·접이식 우산",
+    keywords: ["Haeundae Beach", "pouring", "soaked", "convenience store", "caught a cold", "foldable umbrella"],
+    text: "One of my most memorable trips was to Haeundae Beach in Busan with my friends. When I left Seoul, it was perfectly sunny, so I didn't bother bringing an umbrella. But the moment I arrived, it started pouring. I mean, really pouring. I got completely soaked within minutes, so I ran into a nearby convenience store and bought a small towel. The staff looked worried and asked if I was okay. Honestly, I wasn't! When I met my friends, they burst out laughing at the sight of me, and we went straight to the hotel. Unfortunately, I caught a bad cold that night. It wasn't the trip I had imagined, but now it's the story we always laugh about. Since then, I have always checked the forecast and I never leave home without a foldable umbrella."
+  },
+  {
+    id: "S3", cat: "story", badge: "마스터 S3",
+    title: "주방 대청소",
+    useFor: "돌려쓰기: 친구와 요리 / 집 개선 / 집에서 한 일 / 집 휴가 경험",
+    flow: "기름때·꽉 찬 냉장고 → 친구들과 종일 청소, 유통기한 지난 음식 절반 폐기 → 스테이크·크림파스타 보답 → 요리 후 바로 닦는 습관",
+    keywords: ["proper cleaning", "grease", "scrubbing the kitchen", "organizing the fridge", "expired foods", "rewarding"],
+    text: "I had been thinking for a while that my kitchen needed a proper cleaning. Since I cook almost every day, there was grease everywhere, and the fridge was so packed that it was hard to even open. Doing it alone felt impossible, so I asked a few friends for help. We spent the whole day scrubbing the kitchen and organizing the fridge. We found so many expired foods that we had to throw away about half of it! To thank them, I cooked steak and cream pasta for everyone, and we had dinner together. It was hard work, but it was really fun and rewarding. Ever since then, I wipe down the kitchen after every meal, so I never have to go through that again."
+  },
+  {
+    id: "S4", cat: "story", badge: "마스터 S4",
+    title: "CPA 시험 날 공원",
+    useFor: "돌려쓰기: 공원 기억 경험 / 카페 기억 경험 / 휴식·휴가 / 스트레스 해소",
+    flow: "첫 CPA 시험 직후 지침 → 친구와 공원 산책 → K-pop·영화·미래 이야기 → 스트레스 해소 → 교훈: 힘든 일 뒤엔 쉬어야 한다",
+    keywords: ["CPA exam", "drained", "clear my head", "refreshed", "take a break"],
+    text: "One day I still remember was the day I finished my first CPA exam. The exam covers a massive amount of material, so by the end I was completely drained, and I kept worrying that I had messed it up. To clear my head, I went to a park near the exam center with a friend. Luckily, the weather was nice for winter, so we walked slowly and talked about random things, like K-pop, movies, and what we wanted to become in the future. For a while, I actually forgot about the exam. After the walk, I felt so much lighter and refreshed. That's when I realized how important it is to take a break after something stressful."
+  },
+  {
+    id: "S5", cat: "story", badge: "마스터 S5",
+    title: "태연 콘서트",
+    useFor: "돌려쓰기: 콘서트 경험 / 좋아하는 가수 / 음악 경험 / 여가·공연",
+    flow: "인생 첫 콘서트(3층 좌석) → 얼굴은 안 보였지만 라이브 목소리에 소름 → 더 큰 팬이 됨 → 교훈: 라이브는 영상이 못 주는 것을 준다",
+    keywords: ["Taeyeon's solo concert", "first concert of my life", "third floor", "goosebumps", "heart was going to explode", "live music"],
+    text: "My most unforgettable concert was Taeyeon's solo concert, which was also the first concert of my life. My seat was on the third floor, so honestly, I could barely see her face. But it didn't matter at all, because her voice filled the entire hall. She sang perfectly live the whole time, and her voice was so clear and emotional that I got goosebumps. The audience was singing along and cheering, and I felt like my heart was going to explode. On my way home, I was still buzzing with excitement. After that night, I became an even bigger fan, and I realized that live music gives you something videos online simply can't."
+  },
+  {
+    id: "S6", cat: "story", badge: "마스터 S6",
+    title: "죽은 화분",
+    useFor: "돌려쓰기: 집 문제 / 예상 못한 일 / 집 개선 / 집 묘사 연결",
+    flow: "방이 휑해 화분 구입 → 매일 물 줬는데 시들어 죽음 → 햇빛 부족/과습 추측 → 이름까지 지어줘서 슬픔 → 다음엔 키우기 쉬운 식물",
+    keywords: ["A while ago", "small tree", "wither", "overwatered", "got attached", "low-maintenance plant"],
+    text: "A while ago, my place looked a bit plain, so I decided to grow a small tree near my window to make it feel more lively. It was my first time taking care of a plant, so I had no idea what I was doing. I searched online, learned the basics, and watered it every day. But one day, it suddenly started to wither, and a few days later it died. I was really confused, because I thought I was taking good care of it. Maybe my room didn't get enough sunlight, or maybe I overwatered it. I'll never know, since plants don't talk, right? I was pretty sad because I had gotten attached and even given it a name. Next time, I'm planning to try a low-maintenance plant, like a pothos."
+  },
+  {
+    id: "RP1", cat: "rp", badge: "롤플레이 RP1",
+    title: "영화·공연 티켓 문의 및 구매",
+    useFor: "질문 3~4개: 상영 시간 → 중간 좌석 → 가격/할인 → 팝콘 콤보 → 픽업 시간",
+    flow: "인사 → 영화/시간 문의 → 좌석 문의 → 가격·할인 문의 → 콤보 추가 → 마무리",
+    keywords: ["Sherlock Holmes", "What time are the showings", "middle rows", "regular ticket", "discounts", "popcorn and soda combo"],
+    text: "Hi, I was wondering if you could help me. I'd like to see Sherlock Holmes tonight. What time are the showings, and is there one around 7 p.m.? Also, are there any seats left in the middle rows? I like watching from the center. And one more thing, how much is a regular ticket, and do you offer any discounts? Oh, and could I also get a small popcorn and soda combo? Great, I will come by around 6:30 to pick up the tickets. Thank you so much for your help!"
+  },
+  {
+    id: "RP2", cat: "rp", badge: "롤플레이 RP2",
+    title: "예약 착오·변경·환불",
+    useFor: "문제 상황 → 대안 2~3개 제시 (9시 상영 / 환불 / 다른 영화)",
+    flow: "사과·실수 설명 → 7시 변경 가능? → 매진 → 9시? → 환불 또는 다른 영화 → 마무리",
+    keywords: ["Is it possible to change it", "sold out", "later showing", "could I get a refund"],
+    text: "Hi, I'm sorry to bother you, but I made a mistake. I bought a ticket for the 5 p.m. showing of Sherlock Holmes, but I actually wanted the 7 p.m. one. Is it possible to change it? Oh, it's sold out? That's a bit unfortunate. In that case, is there a later showing, maybe around 9 p.m.? If that's also full, could I get a refund, or could I switch to another movie at 7? Alright, thank you so much for your help. I will double-check before booking next time. Have a good day!"
+  },
+  {
+    id: "RP3", cat: "rp", badge: "롤플레이 RP3",
+    title: "친구와 약속 잡기·변경",
+    useFor: "일정 변경 이유 설명 + 대안 2개 제안",
+    flow: "사과 → 면접 스터디 이유 → 일요일 오후 제안 → 안되면 다음 주 금요일 저녁 → 커피 보답",
+    keywords: ["something came up", "can't make it", "job interview prep session", "reschedule", "next Friday evening"],
+    text: "Hey Minji, it's me. I'm so sorry to do this, but something came up, and I can't make it this Saturday for our park walk. Honestly, I totally forgot that I have a job interview prep session that morning. Would it be possible to reschedule for Sunday afternoon? If Sunday doesn't work, I'm also free next Friday evening. We could even grab coffee at that cafe by the river instead. Let me know what works best for you. I promise to make it up to you with a coffee!"
+  },
+  {
+    id: "RP4", cat: "rp", badge: "롤플레이 RP4",
+    title: "식당·카페 전화 예약",
+    useFor: "인원·시간·창가 자리·세트메뉴·케이크 반입·이용 시간 문의",
+    flow: "생일 예약 목적 → 4인 테이블 → 창가 자리 → 세트메뉴/케이크 → 이용 시간 → 이름/번호",
+    keywords: ["birthday dinner", "table for four", "quiet table by the window", "set menu", "prepare a small cake", "how long we can stay"],
+    text: "Hi, I'd like to make a reservation, please. It's for my friend's birthday dinner this Saturday at 7 p.m. Do you have a table for four? Also, could we get a quiet table by the window? And one more thing, do you have a set menu, and can you prepare a small cake if we bring one? I'm also wondering how long we can stay. Perfect. The name is Kim, and my number is 010-1234-5678. Thank you so much, we're really looking forward to it!"
+  },
+  {
+    id: "A1", cat: "adv", badge: "어드밴스드 A1",
+    title: "과거·현재·미래: 영화 시청 방식 변화",
+    useFor: "과거(7천원 극장) → 현재(코로나 이후 넷플릭스/1.2만원) → 미래(특별 경험/AI 추천)",
+    flow: "과거 극장 → 코로나 후 스트리밍 폭발 → 미래 IMAX·AI 추천 → 내 선호(집+대작만 극장)",
+    keywords: ["buying a ticket", "Streaming services", "special experiences"],
+    text: "When I was a kid, watching a movie meant going to the cinema, buying a ticket, and sitting in a dark room with strangers. Tickets were around 7,000 won, so it didn't feel like a big deal. But after COVID, everything changed. Streaming services like Netflix exploded in popularity, and ticket prices went up to over 12,000 won. As a result, people have started watching movies at home on iPads or laptops, just like me. Looking ahead, I think cinemas will survive only as special experiences, like IMAX or event screenings. At the same time, I expect that AI-based recommendations will get even better, so we will spend less time searching and more time watching. Personally, I will probably keep enjoying movies in my bed, but I might go to the theater for big blockbusters."
+  },
+  {
+    id: "A2", cat: "adv", badge: "어드밴스드 A2",
+    title: "사회 이슈와 해결책: 공원·해변 쓰레기",
+    useFor: "원인(쓰레기·깨진 유리·반려견 배설물) → 해결책 3가지(쓰레기통·벌금·캠페인)",
+    flow: "문제 제기 → 쓰레기/유리/반려견 문제 → 해결책 1(쓰레기통) 2(벌금) 3(캠페인) → 바람",
+    keywords: ["Han River Park", "Haeundae Beach", "littering", "pet waste", "fines for littering", "public awareness campaigns"],
+    text: "One serious issue at popular places like Han River Park and Haeundae Beach is littering. Since many people eat and drink there, some leave their trash behind, which attracts flies and ruins the atmosphere. I once saw broken glass on the sand, which made me nervous about walking barefoot. There's another problem too: pet waste that isn't cleaned up. So what can be done? First, local governments should install more trash bins and clean regularly. Second, stricter rules, like fines for littering, would encourage people to be more responsible. Third, and most importantly, we need public awareness campaigns, so that people will take their trash home. I would love to see these places stay beautiful, so everyone can enjoy them."
+  },
+  {
+    id: "A3", cat: "adv", badge: "어드밴스드 A3",
+    title: "두 대상 비교와 의견: 극장 vs 집(넷플릭스)",
+    useFor: "장단점 비교 → 내 선택(집)과 예외(대작 sci-fi는 극장)",
+    flow: "극장 장단점 → 집 장단점 → 내 선호(집순이, 집중 어려움) → 대작은 극장",
+    keywords: ["clear advantages", "better sound and visuals", "downsides", "super convenient and cheaper", "pause or rewind", "huge visual effects"],
+    text: "Both have clear advantages. The theater offers better sound and visuals, and there's something special about watching with a crowd, like when everyone laughs at the same moment. But it has downsides too: tickets are expensive, and it's often crowded. On the other hand, watching at home is super convenient and cheaper. I can pause or rewind, eat any snacks I want, and lie in my bed under a warm blanket. Personally, I prefer watching at home, because I'm a homebody and I can't concentrate when I'm around many people. However, if a movie has huge visual effects, like a big sci-fi film, I would definitely go to the theater. So in short, home is my default, and the cinema is a special treat."
+  },
+  {
+    id: "A5", cat: "adv", badge: "어드밴스드 A5",
+    title: "트렌드 분석: 1인 가구·집 휴가 증가",
+    useFor: "원인 3가지(비용 상승·코로나·개인 공간) + 장단점 + 내 경험",
+    flow: "원인 3가지 → 장점(충전·절약) → 단점(외로움·관계) → 내 경험(내향형, 균형 유지)",
+    keywords: ["housing and travel costs", "more affordable", "personal space", "privacy", "recharge", "recover my energy"],
+    text: "I think there are a few reasons for this trend. First, housing and travel costs have gone up a lot, so staying home is more affordable. Second, since COVID, many people have discovered that they can enjoy staying home with Netflix, delivery food, and online content. Third, the younger generation values personal space and privacy more than before. As for the good points, people can recharge without social pressure, and they save money. But there are bad points too. People may feel lonely, and they might lose chances to build relationships. From my own experience, as an introvert, a few days at home help me recover my energy, but I also try to meet friends regularly to keep a balance."
+  }
+];
+
+let currentCat = "all";
+let queue = [];
+let queueIdx = 0;
+let isPlayingQueue = false;
+let voices = [];
+let doneSet = new Set();
+
+function loadVoices() {
+  voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith("en"));
+  const sel = document.getElementById("voiceSelect");
+  sel.innerHTML = "";
+  if (voices.length === 0) {
+    const opt = document.createElement("option");
+    opt.textContent = "기본 영어 음성";
+    sel.appendChild(opt);
+    return;
+  }
+  voices.forEach((v, i) => {
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.textContent = `${v.name} (${v.lang})`;
+    sel.appendChild(opt);
+  });
+}
+if (typeof speechSynthesis !== "undefined") {
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function highlightKeywords(text, keywords) {
+  let out = text;
+  keywords.forEach(kw => {
+    const safe = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp(`(${safe})`, "gi");
+    out = out.replace(re, '<span class="kw">$1</span>');
+  });
+  return out;
+}
+
+function renderCards() {
+  const container = document.getElementById("cards");
+  const filtered = currentCat === "all" ? ITEMS : ITEMS.filter(x => x.cat === currentCat);
+  container.innerHTML = filtered.map(item => `
+    <div class="card ${doneSet.has(item.id) ? "done" : ""}" id="card-${item.id}">
+      <div class="card-header">
+        <div>
+          <span class="badge">${item.badge}</span>
+          <div class="card-title">${item.title}</div>
+          <div class="use-for">${item.useFor}</div>
+        </div>
+        <button onclick="toggleDone('${item.id}')">${doneSet.has(item.id) ? "✓ 암기 완료" : "완료 표시"}</button>
+      </div>
+      <div class="flow-box"><strong>흐름:</strong> ${item.flow}</div>
+      <div class="script-text">${highlightKeywords(item.text, item.keywords)}</div>
+      <div class="kw-list">${item.keywords.map(k => `<span class="kw-chip">${k}</span>`).join("")}</div>
+      <div class="card-actions">
+        <button class="primary" onclick="speakItem('${item.id}')">▶ 재생</button>
+        <button onclick="speakKeywords('${item.id}')">키워드만 듣기</button>
+        <button onclick="stopSpeech()">■ 정지</button>
+      </div>
+    </div>
+  `).join("");
+  toggleBlur();
+}
+
+function filterCat(cat, btn) {
+  currentCat = cat;
+  document.querySelectorAll("button.tab").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  stopSpeech();
+  renderCards();
+}
+
+function toggleBlur() {
+  const on = document.getElementById("blurToggle").checked;
+  document.getElementById("cards").classList.toggle("hide-script", on);
+}
+
+function toggleDone(id) {
+  if (doneSet.has(id)) doneSet.delete(id);
+  else doneSet.add(id);
+  renderCards();
+}
+
+function clearPlayingHighlight() {
+  document.querySelectorAll(".card.playing").forEach(c => c.classList.remove("playing"));
+}
+
+function speakText(text, cardId, onEnd) {
+  speechSynthesis.cancel();
+  clearPlayingHighlight();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "en-US";
+  utter.rate = parseFloat(document.getElementById("rateSelect").value || "0.95");
+  const vIdx = document.getElementById("voiceSelect").value;
+  if (voices[vIdx]) utter.voice = voices[vIdx];
+  const card = document.getElementById("card-" + cardId);
+  if (card) {
+    card.classList.add("playing");
+    card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  utter.onend = () => {
+    clearPlayingHighlight();
+    if (onEnd) onEnd();
+  };
+  utter.onerror = () => clearPlayingHighlight();
+  speechSynthesis.speak(utter);
+}
+
+function speakItem(id) {
+  isPlayingQueue = false;
+  const item = ITEMS.find(x => x.id === id);
+  if (!item) return;
+  document.getElementById("statusBar").textContent = `재생 중: ${item.badge} - ${item.title}`;
+  speakText(item.text, item.id, () => {
+    if (document.getElementById("loopToggle").checked) {
+      speakItem(id);
+    } else {
+      document.getElementById("statusBar").textContent = "";
+    }
+  });
+}
+
+function speakKeywords(id) {
+  isPlayingQueue = false;
+  const item = ITEMS.find(x => x.id === id);
+  if (!item) return;
+  document.getElementById("statusBar").textContent = `키워드 재생 중: ${item.badge} - ${item.title}`;
+  speakText(item.keywords.join(". ... "), item.id, () => {
+    document.getElementById("statusBar").textContent = "";
+  });
+}
+
+function playAllVisible() {
+  queue = currentCat === "all" ? ITEMS : ITEMS.filter(x => x.cat === currentCat);
+  queueIdx = 0;
+  isPlayingQueue = true;
+  playNextInQueue();
+}
+
+function playNextInQueue() {
+  if (!isPlayingQueue || queue.length === 0) return;
+  if (queueIdx >= queue.length) {
+    if (document.getElementById("loopToggle").checked) {
+      queueIdx = 0;
+    } else {
+      isPlayingQueue = false;
+      document.getElementById("statusBar").textContent = "연속 재생 완료!";
+      return;
+    }
+  }
+  const item = queue[queueIdx];
+  document.getElementById("statusBar").textContent = `연속 재생 (${queueIdx + 1}/${queue.length}): ${item.badge} - ${item.title}`;
+  speakText(item.text, item.id, () => {
+    queueIdx++;
+    setTimeout(playNextInQueue, 600);
+  });
+}
+
+function stopSpeech() {
+  isPlayingQueue = false;
+  speechSynthesis.cancel();
+  clearPlayingHighlight();
+  document.getElementById("statusBar").textContent = "";
+}
+
+// 3-hour timer
+let remaining = 3 * 3600;
+let timerId = null;
+function fmt(sec) {
+  const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+  const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
+  return `${h}:${m}:${s}`;
+}
+function startTimer() {
+  if (timerId) return;
+  timerId = setInterval(() => {
+    if (remaining > 0) {
+      remaining--;
+      document.getElementById("timerDisplay").textContent = fmt(remaining);
+    } else {
+      clearInterval(timerId);
+      timerId = null;
+      alert("3시간 학습 완료! 이제 시험 보러 가세요!");
+    }
+  }, 1000);
+}
+function pauseTimer() {
+  clearInterval(timerId);
+  timerId = null;
+}
+function resetTimer() {
+  pauseTimer();
+  remaining = 3 * 3600;
+  document.getElementById("timerDisplay").textContent = fmt(remaining);
+}
+
+renderCards();
+</script>
+</body>
+</html>
